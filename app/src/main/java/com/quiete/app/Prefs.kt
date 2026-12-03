@@ -23,8 +23,8 @@ data class Settings(
     val mixWithOthers: Boolean = false,
     /** Quanto abbassare l'auricolare schiacciato quando si è sul fianco, 0..[MAX_BALANCE]. */
     val balanceAmount: Float = 0.4f,
-    /** Mentre suona, i tasti volume del telefono regolano Quiete (e premuti insieme cambiano posizione). */
-    val volumeKeysControlApp: Boolean = false,
+    /** Mentre suona, vol+ e vol− premuti insieme cambiano posizione. */
+    val volumeKeysCombo: Boolean = false,
 )
 
 const val MAX_BALANCE = 0.8f
@@ -47,7 +47,7 @@ class Prefs(context: Context) {
             stopOnUnplug = sp.getBoolean("stopOnUnplug", d.stopOnUnplug),
             mixWithOthers = sp.getBoolean("mixWithOthers", d.mixWithOthers),
             balanceAmount = sp.getFloat("balanceAmount", d.balanceAmount).coerceIn(0f, MAX_BALANCE),
-            volumeKeysControlApp = sp.getBoolean("volumeKeysControlApp", d.volumeKeysControlApp),
+            volumeKeysCombo = sp.getBoolean("volumeKeysCombo", d.volumeKeysCombo),
         )
     }
 
@@ -65,7 +65,7 @@ class Prefs(context: Context) {
             .putBoolean("stopOnUnplug", s.stopOnUnplug)
             .putBoolean("mixWithOthers", s.mixWithOthers)
             .putFloat("balanceAmount", s.balanceAmount)
-            .putBoolean("volumeKeysControlApp", s.volumeKeysControlApp)
+            .putBoolean("volumeKeysCombo", s.volumeKeysCombo)
             .apply()
     }
 }

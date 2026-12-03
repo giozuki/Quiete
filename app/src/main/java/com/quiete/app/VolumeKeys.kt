@@ -1,115 +1,79 @@
 package com.quiete.app
 
+import android.content.BroadcastReceiver
 import android.content.Context
-import android.media.VolumeProvider
-import android.media.session.MediaSession
-import android.media.session.PlaybackState
-import android.os.Handler
-import android.os.Looper
+import android.content.Intent
+import android.content.IntentFilter
+import android.media.AudioManager
 import android.os.SystemClock
-import kotlin.math.roundToInt
+import androidx.core.content.ContextCompat
+import kotlin.math.sign
 
 /**
- * Fa arrivare a Quiete i tasti volume del telefono, anche a schermo spento.
+ * Riconosce la pressione simultanea di vol+ e vol−, anche a schermo spento.
  *
- * La sessione dichiara un volume "remoto" (come fanno le app di casting): così Android
- * passa le pressioni all'app invece di cambiare il volume di sistema.
- * - Su o giù da soli: cambiano il volume di Quiete.
- * - Entrambi insieme: arrivano come un "su" e un "giù" a pochi millisecondi
- *   l'uno dall'altro, e cambiano la posizione (bilanciamento).
+ * Android non passa i tasti volume alle app a schermo spento, ma le avvisa quando il
+ * volume di sistema cambia. Premendo i due tasti insieme il sistema fa "+1" e "−1"
+ * a pochi millisecondi di distanza: quella coppia ravvicinata cambia la posizione.
+ * Le pressioni singole restano al sistema e regolano il volume come sempre.
  *
- * Va creata e usata sul thread principale.
+ * Limite: se il volume è al massimo il "+1" non avviene, quindi la coppia non si vede.
  */
-class VolumeKeys(context: Context, private val prefs: Prefs) {
+class VolumeKeys(private val context: Context) {
 
-    private val handler = Handler(Looper.getMainLooper())
-    private val session = MediaSession(context, "Quiete")
-
-    private var pendingDir = 0
-    private var pendingAt = 0L
+    private val audio = context.getSystemService(AudioManager::class.java)
+    private var lastVolume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+    private var lastDir = 0
+    private var lastAt = 0L
     private var ignoreUntil = 0L
-    private val applyPending = Runnable {
-        val d = pendingDir
-        pendingDir = 0
-        if (d != 0) stepVolume(d)
-    }
 
-    private val provider = object : VolumeProvider(
-        VolumeProvider.VOLUME_CONTROL_ABSOLUTE, STEPS, toSteps(SleepPlayer.state.value.volume)
-    ) {
-        override fun onAdjustVolume(direction: Int) = onKey(direction)
-
-        override fun onSetVolumeTo(volume: Int) {
-            setVolume(volume.coerceIn(0, STEPS) / STEPS.toFloat())
+    private val receiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.getIntExtra(EXTRA_STREAM_TYPE, -1) != AudioManager.STREAM_MUSIC) return
+            // Il valore si rilegge dal sistema: lo stesso cambio può arrivare più volte.
+            val v = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+            if (v == lastVolume) return
+            val dir = (v - lastVolume).sign
+            lastVolume = v
+            onChange(dir)
         }
     }
 
     init {
-        session.setPlaybackToRemote(provider)
-        session.setPlaybackState(
-            PlaybackState.Builder()
-                .setState(PlaybackState.STATE_PLAYING, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
-                .build()
+        ContextCompat.registerReceiver(
+            context, receiver, IntentFilter(ACTION_VOLUME_CHANGED),
+            // Azione protetta: può inviarla solo il sistema.
+            ContextCompat.RECEIVER_EXPORTED
         )
-        session.isActive = true
     }
 
-    private fun onKey(direction: Int) {
-        if (direction == 0) return
+    private fun onChange(dir: Int) {
         val now = SystemClock.uptimeMillis()
 
-        // Dopo una doppia pressione ignora tutto finché i tasti non vengono lasciati:
-        // tenendoli premuti arrivano ripetizioni che altrimenti cambierebbero di nuovo posizione.
+        // Dopo una doppia pressione ignora le ripetizioni finché i tasti restano premuti.
         if (now < ignoreUntil) {
             ignoreUntil = now + COMBO_COOLDOWN_MS
             return
         }
 
-        if (pendingDir == -direction && now - pendingAt <= COMBO_WINDOW_MS) {
-            handler.removeCallbacks(applyPending)
-            pendingDir = 0
+        if (lastDir == -dir && now - lastAt <= COMBO_WINDOW_MS) {
+            lastDir = 0
             ignoreUntil = now + COMBO_COOLDOWN_MS
             SleepPlayer.cyclePosition()
             return
         }
-
-        // Pressione singola: aspetta un attimo per capire se arriva anche l'altro tasto.
-        if (pendingDir != 0) {
-            handler.removeCallbacks(applyPending)
-            stepVolume(pendingDir)
-        }
-        pendingDir = direction
-        pendingAt = now
-        handler.postDelayed(applyPending, COMBO_WINDOW_MS)
-    }
-
-    private fun stepVolume(direction: Int) {
-        setVolume((toSteps(SleepPlayer.state.value.volume) + direction).coerceIn(0, STEPS) / STEPS.toFloat())
-    }
-
-    private fun setVolume(v: Float) {
-        SleepPlayer.setVolume(v)
-        provider.currentVolume = toSteps(v)
-        prefs.save(prefs.load().copy(volume = v))
-    }
-
-    /** Allinea il volume mostrato dal sistema a quello scelto nell'app. */
-    fun sync(volume: Float) {
-        val steps = toSteps(volume)
-        if (provider.currentVolume != steps) provider.currentVolume = steps
+        lastDir = dir
+        lastAt = now
     }
 
     fun release() {
-        handler.removeCallbacks(applyPending)
-        session.isActive = false
-        session.release()
+        runCatching { context.unregisterReceiver(receiver) }
     }
 
     private companion object {
-        const val STEPS = 20
-        const val COMBO_WINDOW_MS = 160L
+        const val ACTION_VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION"
+        const val EXTRA_STREAM_TYPE = "android.media.EXTRA_VOLUME_STREAM_TYPE"
+        const val COMBO_WINDOW_MS = 250L
         const val COMBO_COOLDOWN_MS = 450L
-
-        fun toSteps(v: Float): Int = (v * STEPS).roundToInt().coerceIn(0, STEPS)
     }
 }

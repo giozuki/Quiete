@@ -110,8 +110,7 @@ fun QuieteApp(
     val context = LocalContext.current
     var settings by remember { mutableStateOf(prefs.load()) }
     val update: ((Settings) -> Settings) -> Unit = { transform ->
-        // Il volume può cambiare anche dai tasti del telefono: si parte sempre da quello attuale.
-        settings = transform(settings.copy(volume = SleepPlayer.state.value.volume))
+        settings = transform(settings)
         prefs.save(settings)
         SleepPlayer.configure(settings)
     }
@@ -619,8 +618,8 @@ private fun SettingsContent(settings: Settings, palette: Palette, update: ((Sett
         )
         Text(stringResource(R.string.balance_hint), color = palette.muted, fontSize = 14.sp)
         Spacer(Modifier.height(8.dp))
-        ToggleRow(stringResource(R.string.opt_volume_keys), stringResource(R.string.opt_volume_keys_sub), settings.volumeKeysControlApp, palette) { v ->
-            update { it.copy(volumeKeysControlApp = v) }
+        ToggleRow(stringResource(R.string.opt_volume_keys), stringResource(R.string.opt_volume_keys_sub), settings.volumeKeysCombo, palette) { v ->
+            update { it.copy(volumeKeysCombo = v) }
         }
 
         SectionTitle(stringResource(R.string.section_behavior), palette)

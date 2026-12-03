@@ -106,14 +106,12 @@ class NoiseService : Service() {
                     else notificationManager.notify(NOTIFICATION_ID, buildNotification(s))
                 }
             }
-            // Tasti volume a Quiete solo se l'opzione è attiva (si può cambiare anche mentre suona).
-            val prefs = Prefs(this)
+            // vol+ e vol− insieme cambiano posizione, se l'opzione è attiva (anche mentre suona).
             keysJob = scope.launch {
                 SleepPlayer.state.collect { s ->
-                    val wanted = s.playing && s.volumeKeysControlApp
-                    if (wanted && volumeKeys == null) volumeKeys = VolumeKeys(this@NoiseService, prefs)
+                    val wanted = s.playing && s.volumeKeysCombo
+                    if (wanted && volumeKeys == null) volumeKeys = VolumeKeys(this@NoiseService)
                     if (!wanted) releaseVolumeKeys()
-                    volumeKeys?.sync(s.volume)
                 }
             }
         }

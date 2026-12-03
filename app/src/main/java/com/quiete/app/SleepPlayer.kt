@@ -26,8 +26,8 @@ data class PlayerState(
     val timerEndAt: Long? = null,
     val fadingOut: Boolean = false,
     val position: SleepPosition = SleepPosition.BACK,
-    /** Se true, mentre suona i tasti volume del telefono comandano Quiete. */
-    val volumeKeysControlApp: Boolean = false,
+    /** Se true, mentre suona vol+ e vol− premuti insieme cambiano posizione. */
+    val volumeKeysCombo: Boolean = false,
 )
 
 /** Punto unico di controllo della riproduzione, condiviso da UI e servizio. */
@@ -49,7 +49,7 @@ object SleepPlayer {
         fadeOutSeconds = s.fadeOutSeconds
         balanceAmount = s.balanceAmount
         applyBalance(_state.value.position)
-        _state.update { it.copy(volumeKeysControlApp = s.volumeKeysControlApp) }
+        _state.update { it.copy(volumeKeysCombo = s.volumeKeysCombo) }
     }
 
     /** Applica le preferenze salvate (suono e volume solo se non sta già suonando). */
