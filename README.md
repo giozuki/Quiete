@@ -35,7 +35,6 @@
 | 🌊 **Five noises** | Brown, Deep brown, Waves, Pink, White. Generated live in stereo, so you never hear a loop. |
 | ⏳ **Sleep timer** | 15 min to 2 h, or endless. Tap **+15 min** while it plays. The sound fades out gently at the end (10 s to 5 min). |
 | 🌗 **Time-aware theme** | Soft sage by day, indigo in the evening, warm black and amber at night, with almost no blue light. |
-| 🌑 **Blackout mode** | At night the screen dims itself after 20 s without touches, leaving only a faint clock that moves slightly every minute to protect OLED screens. |
 | 🎚️ **Tone control** | Go from *natural* to *muffled* with a low-pass filter. |
 | 🔒 **Screen-off playback** | Keeps playing in the background, with a notification showing the countdown and quick actions. |
 | 🎧 **Smart audio** | Stops when headphones are unplugged, lowers the volume during calls, and can optionally play alongside podcasts or audiobooks. |

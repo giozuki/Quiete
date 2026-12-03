@@ -35,7 +35,6 @@
 | 🌊 **Cinque rumori** | Marrone, Marrone profondo, Onde, Rosa, Bianco. Generati in tempo reale e in stereo, quindi non si sente mai un loop. |
 | ⏳ **Timer** | Da 15 minuti a 2 ore, oppure senza limite. Con il tasto **+15 min** mentre suona. Alla fine il suono sfuma piano (da 10 secondi a 5 minuti). |
 | 🌗 **Tema in base all'orario** | Verde salvia di giorno, indaco la sera, nero caldo e ambra di notte, con pochissima luce blu. |
-| 🌑 **Schermo oscurato** | Di notte lo schermo si oscura da solo dopo 20 secondi senza tocchi. Resta solo un orologio tenue che si sposta un po' ogni minuto, per proteggere gli schermi OLED. |
 | 🎚️ **Tono** | Da *naturale* a *ovattato*, con un filtro passa-basso. |
 | 🔒 **A schermo spento** | Continua a suonare in background, con una notifica che mostra il conto alla rovescia e i comandi rapidi. |
 | 🎧 **Audio intelligente** | Si ferma se scolleghi le cuffie, si abbassa durante le chiamate e, se vuoi, suona insieme a podcast o audiolibri. |

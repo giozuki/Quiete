@@ -1,7 +1,6 @@
 package com.quiete.app.ui
 
 import android.os.SystemClock
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
@@ -11,8 +10,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,7 +27,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -53,10 +49,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -74,10 +68,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -110,7 +102,6 @@ private val TimerOptions = listOf(0, 15, 30, 45, 60, 90, 120)
 @Composable
 fun QuieteApp(
     prefs: Prefs,
-    setBrightness: (Float?) -> Unit,
     setLightSystemBars: (Boolean) -> Unit,
 ) {
     val context = LocalContext.current
@@ -144,22 +135,8 @@ fun QuieteApp(
     val selectedTimer = if (isNight) settings.nightTimer else settings.dayTimer
 
     var showSettings by remember { mutableStateOf(false) }
-    var blackout by remember { mutableStateOf(false) }
-    var lastTouch by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
 
     LaunchedEffect(palette.isLight) { setLightSystemBars(palette.isLight) }
-
-    // Di notte, mentre suona, lo schermo si oscura da solo dopo 20 s senza tocchi.
-    LaunchedEffect(isNight, player.playing, lastTouch, settings.autoDimAtNight, blackout, showSettings) {
-        if (isNight && player.playing && settings.autoDimAtNight && !blackout && !showSettings) {
-            delay(20_000)
-            blackout = true
-        }
-    }
-    DisposableEffect(blackout) {
-        setBrightness(if (blackout) 0.01f else null)
-        onDispose { setBrightness(null) }
-    }
 
     val statusText = when {
         !player.playing -> stringResource(R.string.status_tap)
@@ -181,14 +158,6 @@ fun QuieteApp(
                 Modifier
                     .fillMaxSize()
                     .background(Brush.verticalGradient(listOf(palette.bgTop, palette.bgBottom)))
-                    .pointerInput(Unit) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                awaitPointerEvent(PointerEventPass.Initial)
-                                lastTouch = SystemClock.elapsedRealtime()
-                            }
-                        }
-                    }
             ) {
                 AmbientLayer(phase, palette)
 
@@ -212,10 +181,6 @@ fun QuieteApp(
                                 lineHeight = 68.sp, letterSpacing = (-1).sp,
                             )
                         }
-                        RoundButton(palette, onClick = { blackout = true }) {
-                            Icon(painterResource(R.drawable.ic_moon), stringResource(R.string.cd_blackout), tint = palette.text, modifier = Modifier.size(19.dp))
-                        }
-                        Spacer(Modifier.width(10.dp))
                         RoundButton(palette, onClick = { showSettings = true }) {
                             Icon(Icons.Outlined.Settings, stringResource(R.string.cd_settings), tint = palette.text, modifier = Modifier.size(21.dp))
                         }
@@ -307,14 +272,6 @@ fun QuieteApp(
                         }
                     }
                     Spacer(Modifier.height(4.dp))
-                }
-
-                AnimatedVisibility(
-                    visible = blackout,
-                    enter = fadeIn(tween(1500)),
-                    exit = fadeOut(tween(400)),
-                ) {
-                    Blackout(now, statusText) { blackout = false }
                 }
             }
 
@@ -597,31 +554,6 @@ private fun CalmSlider(value: Float, palette: Palette, onChange: (Float) -> Unit
 }
 
 @Composable
-private fun Blackout(now: LocalTime, status: String, onExit: () -> Unit) {
-    // Leggero spostamento ogni minuto per non "segnare" gli schermi OLED.
-    val dx = ((now.minute * 7) % 40 - 20).dp
-    val dy = ((now.minute * 13) % 80 - 40).dp
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Color.Black)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onExit,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(Modifier.offset(dx, dy), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(now.format(TimeFmt), color = Color(0xFF3A2E24), fontSize = 56.sp, fontWeight = FontWeight.ExtraLight)
-            Text(status, color = Color(0xFF2E251D), fontSize = 14.sp)
-            Spacer(Modifier.height(28.dp))
-            Text(stringResource(R.string.blackout_exit), color = Color(0xFF211A15), fontSize = 12.sp)
-        }
-    }
-}
-
-@Composable
 private fun SettingsContent(settings: Settings, palette: Palette, update: ((Settings) -> Settings) -> Unit) {
     val context = LocalContext.current
     Column(
@@ -666,9 +598,6 @@ private fun SettingsContent(settings: Settings, palette: Palette, update: ((Sett
         }
         ToggleRow(stringResource(R.string.opt_mix), stringResource(R.string.opt_mix_sub), settings.mixWithOthers, palette) { v ->
             update { it.copy(mixWithOthers = v) }
-        }
-        ToggleRow(stringResource(R.string.opt_dim), stringResource(R.string.opt_dim_sub), settings.autoDimAtNight, palette) { v ->
-            update { it.copy(autoDimAtNight = v) }
         }
         Spacer(Modifier.height(8.dp))
         Text(

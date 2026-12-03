@@ -21,7 +21,6 @@ data class Settings(
     val fadeOutSeconds: Int = 60,
     val stopOnUnplug: Boolean = true,
     val mixWithOthers: Boolean = false,
-    val autoDimAtNight: Boolean = true,
 )
 
 class Prefs(context: Context) {
@@ -41,7 +40,6 @@ class Prefs(context: Context) {
             fadeOutSeconds = sp.getInt("fadeOutSeconds", d.fadeOutSeconds),
             stopOnUnplug = sp.getBoolean("stopOnUnplug", d.stopOnUnplug),
             mixWithOthers = sp.getBoolean("mixWithOthers", d.mixWithOthers),
-            autoDimAtNight = sp.getBoolean("autoDimAtNight", d.autoDimAtNight),
         )
     }
 
@@ -58,7 +56,6 @@ class Prefs(context: Context) {
             .putInt("fadeOutSeconds", s.fadeOutSeconds)
             .putBoolean("stopOnUnplug", s.stopOnUnplug)
             .putBoolean("mixWithOthers", s.mixWithOthers)
-            .putBoolean("autoDimAtNight", s.autoDimAtNight)
             .apply()
     }
 }
