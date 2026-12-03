@@ -38,6 +38,7 @@
 | 🎚️ **Tone control** | Go from *natural* to *muffled* with a low-pass filter. |
 | 🔒 **Screen-off playback** | Keeps playing in the background, with a notification showing the countdown and quick actions. |
 | 🎧 **Smart audio** | Stops when headphones are unplugged, lowers the volume during calls, and can optionally play alongside podcasts or audiobooks. |
+| 🛏️ **Side-sleeping balance** | Lying on one side squashes one earbud of a sleep headband. Pick *left side*, *on your back* or *right side* and the louder ear is lowered. Optionally, press both volume keys together to switch, even with the screen off. |
 | 🌍 **English and Italian** | The interface follows your phone's language. |
 | 🫁 **Breathing orb** | The central circle breathes at about 6 breaths per minute, a pace often used for relaxation. |
 

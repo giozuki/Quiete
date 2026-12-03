@@ -21,7 +21,13 @@ data class Settings(
     val fadeOutSeconds: Int = 60,
     val stopOnUnplug: Boolean = true,
     val mixWithOthers: Boolean = false,
+    /** Quanto abbassare l'auricolare schiacciato quando si è sul fianco, 0..[MAX_BALANCE]. */
+    val balanceAmount: Float = 0.4f,
+    /** Mentre suona, i tasti volume del telefono regolano Quiete (e premuti insieme cambiano posizione). */
+    val volumeKeysControlApp: Boolean = false,
 )
+
+const val MAX_BALANCE = 0.8f
 
 class Prefs(context: Context) {
     private val sp = context.applicationContext.getSharedPreferences("quiete", Context.MODE_PRIVATE)
@@ -40,6 +46,8 @@ class Prefs(context: Context) {
             fadeOutSeconds = sp.getInt("fadeOutSeconds", d.fadeOutSeconds),
             stopOnUnplug = sp.getBoolean("stopOnUnplug", d.stopOnUnplug),
             mixWithOthers = sp.getBoolean("mixWithOthers", d.mixWithOthers),
+            balanceAmount = sp.getFloat("balanceAmount", d.balanceAmount).coerceIn(0f, MAX_BALANCE),
+            volumeKeysControlApp = sp.getBoolean("volumeKeysControlApp", d.volumeKeysControlApp),
         )
     }
 
@@ -56,6 +64,8 @@ class Prefs(context: Context) {
             .putInt("fadeOutSeconds", s.fadeOutSeconds)
             .putBoolean("stopOnUnplug", s.stopOnUnplug)
             .putBoolean("mixWithOthers", s.mixWithOthers)
+            .putFloat("balanceAmount", s.balanceAmount)
+            .putBoolean("volumeKeysControlApp", s.volumeKeysControlApp)
             .apply()
     }
 }

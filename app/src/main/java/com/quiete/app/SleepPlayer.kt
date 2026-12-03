@@ -25,6 +25,9 @@ data class PlayerState(
     /** Istante di fine timer in [SystemClock.elapsedRealtime], null = nessun timer. */
     val timerEndAt: Long? = null,
     val fadingOut: Boolean = false,
+    val position: SleepPosition = SleepPosition.BACK,
+    /** Se true, mentre suona i tasti volume del telefono comandano Quiete. */
+    val volumeKeysControlApp: Boolean = false,
 )
 
 /** Punto unico di controllo della riproduzione, condiviso da UI e servizio. */
@@ -39,10 +42,19 @@ object SleepPlayer {
     private var switchJob: Job? = null
 
     var fadeOutSeconds: Int = 60
+    private var balanceAmount: Float = 0.4f
 
-    /** Applica le preferenze salvate (solo se non sta già suonando). */
-    fun restore(s: Settings) {
+    /** Applica le preferenze che valgono anche durante la riproduzione. */
+    fun configure(s: Settings) {
         fadeOutSeconds = s.fadeOutSeconds
+        balanceAmount = s.balanceAmount
+        applyBalance(_state.value.position)
+        _state.update { it.copy(volumeKeysControlApp = s.volumeKeysControlApp) }
+    }
+
+    /** Applica le preferenze salvate (suono e volume solo se non sta già suonando). */
+    fun restore(s: Settings) {
+        configure(s)
         if (_state.value.playing) return
         engine.type = s.noise
         engine.volume = s.volume
@@ -54,7 +66,9 @@ object SleepPlayer {
         if (_state.value.playing) return
         val pendingStop = stopJob
         stopJob = null
-        _state.update { it.copy(playing = true, fadingOut = false) }
+        // Ogni riproduzione parte con il bilanciamento normale.
+        applyBalance(SleepPosition.BACK)
+        _state.update { it.copy(playing = true, fadingOut = false, position = SleepPosition.BACK) }
         scope.launch {
             // Se c'è uno stop in corso, aspetta che finisca prima di ripartire.
             pendingStop?.cancelAndJoin()
@@ -137,5 +151,18 @@ object SleepPlayer {
 
     fun setDuck(level: Float) {
         engine.duck = level
+    }
+
+    fun setPosition(p: SleepPosition) {
+        _state.update { it.copy(position = p) }
+        applyBalance(p)
+        if (_state.value.playing) engine.cue(p.cueLeft, p.cueRight)
+    }
+
+    fun cyclePosition() = setPosition(_state.value.position.next())
+
+    private fun applyBalance(p: SleepPosition) {
+        engine.leftGain = if (p == SleepPosition.LEFT) 1f - balanceAmount else 1f
+        engine.rightGain = if (p == SleepPosition.RIGHT) 1f - balanceAmount else 1f
     }
 }

@@ -23,6 +23,23 @@ enum class NoiseType(@StringRes val title: Int, @StringRes val short: Int, @Stri
 }
 
 /**
+ * Posizione nel letto: sul fianco l'auricolare schiacciato suona più forte,
+ * quindi quel canale viene abbassato. [cueLeft]/[cueRight] dicono dove suona il "tic" di conferma.
+ */
+enum class SleepPosition(@StringRes val label: Int, val cueLeft: Float, val cueRight: Float) {
+    LEFT(R.string.position_left, 1f, 0f),
+    BACK(R.string.position_back, 0.7f, 0.7f),
+    RIGHT(R.string.position_right, 0f, 1f);
+
+    /** Ordine del ciclo con i tasti volume: schiena → sinistro → destro → schiena. */
+    fun next(): SleepPosition = when (this) {
+        BACK -> LEFT
+        LEFT -> RIGHT
+        RIGHT -> BACK
+    }
+}
+
+/**
  * Genera il rumore in tempo reale (nessun file audio, nessun loop percepibile)
  * e lo scrive su un AudioTrack stereo in virgola mobile.
  */
@@ -35,6 +52,9 @@ class NoiseEngine {
     @Volatile var warmth: Float = 0.2f
     /** Abbassamento temporaneo (es. durante una telefonata), 0..1. */
     @Volatile var duck: Float = 1f
+    /** Guadagno di ciascun canale (bilanciamento), raggiunto con una transizione morbida. */
+    @Volatile var leftGain: Float = 1f
+    @Volatile var rightGain: Float = 1f
 
     @Volatile private var fadeGain = 0f
     @Volatile private var fadeTarget = 0f
@@ -43,6 +63,15 @@ class NoiseEngine {
 
     private var thread: Thread? = null
     private var smoothedVol = 0f
+    private var smoothedL = 1f
+    private var smoothedR = 1f
+
+    // "Tic" di conferma: richiesto da qualsiasi thread, suonato dal thread audio.
+    @Volatile private var cueRequest = 0
+    @Volatile private var cueL = 0f
+    @Volatile private var cueR = 0f
+    private var cueSeen = 0
+    private var cueSample = CUE_SAMPLES
 
     private val left = Channel(0x1234567)
     private val right = Channel(0x7654321)
@@ -51,6 +80,13 @@ class NoiseEngine {
 
     val isRunning: Boolean get() = running
 
+    /** Suona un breve tono morbido, nell'orecchio sinistro, destro o in entrambi. */
+    fun cue(left: Float, right: Float) {
+        cueL = left
+        cueR = right
+        cueRequest++
+    }
+
     fun start(fadeInSeconds: Float) {
         if (running) {
             fadeTo(1f, fadeInSeconds)
@@ -58,6 +94,10 @@ class NoiseEngine {
         }
         running = true
         fadeGain = 0f
+        smoothedL = leftGain
+        smoothedR = rightGain
+        cueSeen = cueRequest
+        cueSample = CUE_SAMPLES
         fadeTo(1f, fadeInSeconds)
         thread = Thread({ loop() }, "quiete-noise").apply { start() }
     }
@@ -131,10 +171,22 @@ class NoiseEngine {
         val tgt = fadeTarget
         val step = fadeStep
         var v = smoothedVol
+        val tL = leftGain
+        val tR = rightGain
+        var sL = smoothedL
+        var sR = smoothedR
+
+        val req = cueRequest
+        if (req != cueSeen) { cueSeen = req; cueSample = 0 }
+        val cueAmp = 0.10f + 0.22f * volume
+        val cL = cueL
+        val cR = cueR
 
         for (i in 0 until FRAMES) {
             if (g < tgt) g = min(tgt, g + step) else if (g > tgt) g = max(tgt, g - step)
             v += (targetVol - v) * 0.0004f
+            sL += (tL - sL) * BALANCE_SMOOTH
+            sR += (tR - sR) * BALANCE_SMOOTH
 
             var mod = 1f
             if (t == NoiseType.WAVES) {
@@ -147,11 +199,23 @@ class NoiseEngine {
             }
 
             val gain = g * v * mod * makeUp
-            out[2 * i] = softClip(left.next(t, alpha) * gain)
-            out[2 * i + 1] = softClip(right.next(t, alpha) * gain)
+            var cue = 0f
+            if (cueSample < CUE_SAMPLES) {
+                // Due note brevi e morbide (re → la), con inviluppo a campana.
+                val p = cueSample.toDouble() / CUE_SAMPLES
+                val freq = if (p < 0.5) 587.33 else 880.0
+                val local = (p % 0.5) * 2
+                val env = sin(PI * local).let { it * it }
+                cue = (sin(2 * PI * freq * cueSample / SAMPLE_RATE) * env).toFloat() * cueAmp
+                cueSample++
+            }
+            out[2 * i] = softClip(left.next(t, alpha) * gain * sL + cue * cL)
+            out[2 * i + 1] = softClip(right.next(t, alpha) * gain * sR + cue * cR)
         }
         fadeGain = g
         smoothedVol = v
+        smoothedL = sL
+        smoothedR = sR
     }
 
     private fun softClip(x: Float): Float {
@@ -211,6 +275,8 @@ class NoiseEngine {
     companion object {
         const val SAMPLE_RATE = 44100
         private const val FRAMES = 2048
+        private const val BALANCE_SMOOTH = 0.00008f        // ~0,3 s di costante di tempo
+        private const val CUE_SAMPLES = SAMPLE_RATE * 24 / 100 // 0,24 s
         private const val WAVE_INC = 2 * PI * 0.09 / SAMPLE_RATE   // ~11 s per onda
         private const val WAVE_INC2 = 2 * PI * 0.031 / SAMPLE_RATE // irregolarità lenta
     }

@@ -38,6 +38,8 @@ class NoiseService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var observeJob: Job? = null
+    private var keysJob: Job? = null
+    private var volumeKeys: VolumeKeys? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var focusRequest: AudioFocusRequest? = null
     private var noisyRegistered = false
@@ -75,6 +77,7 @@ class NoiseService : Service() {
         when (intent?.action) {
             ACTION_STOP -> SleepPlayer.stop()
             ACTION_ADD_15 -> SleepPlayer.addMinutes(15)
+            ACTION_CYCLE_POSITION -> SleepPlayer.cyclePosition()
         }
 
         // Va chiamato sempre e subito, altrimenti Android chiude l'app.
@@ -95,12 +98,22 @@ class NoiseService : Service() {
                 // Aggiorna la notifica solo quando cambia qualcosa che vi compare (non a ogni movimento del volume).
                 SleepPlayer.state
                     .distinctUntilChanged { a, b ->
-                        a.playing == b.playing && a.noise == b.noise &&
+                        a.playing == b.playing && a.noise == b.noise && a.position == b.position &&
                             a.timerEndAt == b.timerEndAt && a.fadingOut == b.fadingOut
                     }
                     .collect { s ->
                     if (!s.playing) shutdown()
                     else notificationManager.notify(NOTIFICATION_ID, buildNotification(s))
+                }
+            }
+            // Tasti volume a Quiete solo se l'opzione è attiva (si può cambiare anche mentre suona).
+            val prefs = Prefs(this)
+            keysJob = scope.launch {
+                SleepPlayer.state.collect { s ->
+                    val wanted = s.playing && s.volumeKeysControlApp
+                    if (wanted && volumeKeys == null) volumeKeys = VolumeKeys(this@NoiseService, prefs)
+                    if (!wanted) releaseVolumeKeys()
+                    volumeKeys?.sync(s.volume)
                 }
             }
         }
@@ -141,12 +154,20 @@ class NoiseService : Service() {
     private fun shutdown() {
         observeJob?.cancel()
         observeJob = null
+        keysJob?.cancel()
+        keysJob = null
         releaseSession()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
 
+    private fun releaseVolumeKeys() {
+        volumeKeys?.release()
+        volumeKeys = null
+    }
+
     private fun releaseSession() {
+        releaseVolumeKeys()
         wakeLock?.let { if (it.isHeld) it.release() }
         wakeLock = null
         if (noisyRegistered) {
@@ -178,6 +199,11 @@ class NoiseService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
+        val cycle = PendingIntent.getService(
+            this, 3, Intent(this, NoiseService::class.java).setAction(ACTION_CYCLE_POSITION),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_moon)
             .setContentTitle(getString(s.noise.title))
@@ -190,6 +216,7 @@ class NoiseService : Service() {
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .addAction(0, getString(R.string.action_stop), stop)
             .addAction(0, getString(R.string.action_add15), add)
+            .addAction(0, getString(R.string.action_position, getString(s.position.label)), cycle)
 
         val end = s.timerEndAt
         if (end != null) {
@@ -214,5 +241,6 @@ class NoiseService : Service() {
         private const val NOTIFICATION_ID = 42
         const val ACTION_STOP = "com.quiete.app.STOP"
         const val ACTION_ADD_15 = "com.quiete.app.ADD_15"
+        const val ACTION_CYCLE_POSITION = "com.quiete.app.CYCLE_POSITION"
     }
 }

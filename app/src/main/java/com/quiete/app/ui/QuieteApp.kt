@@ -82,16 +82,19 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.quiete.app.MAX_BALANCE
 import com.quiete.app.NoiseType
 import com.quiete.app.Prefs
 import com.quiete.app.R
 import com.quiete.app.Settings
 import com.quiete.app.SleepPlayer
+import com.quiete.app.SleepPosition
 import com.quiete.app.ThemeMode
 import kotlinx.coroutines.delay
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import kotlin.math.PI
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -107,9 +110,10 @@ fun QuieteApp(
     val context = LocalContext.current
     var settings by remember { mutableStateOf(prefs.load()) }
     val update: ((Settings) -> Settings) -> Unit = { transform ->
-        settings = transform(settings)
+        // Il volume può cambiare anche dai tasti del telefono: si parte sempre da quello attuale.
+        settings = transform(settings.copy(volume = SleepPlayer.state.value.volume))
         prefs.save(settings)
-        SleepPlayer.fadeOutSeconds = settings.fadeOutSeconds
+        SleepPlayer.configure(settings)
     }
 
     val player by SleepPlayer.state.collectAsStateWithLifecycle()
@@ -242,6 +246,20 @@ fun QuieteApp(
                             onChange = { SleepPlayer.setWarmth(it) },
                             onDone = { update { it.copy(warmth = SleepPlayer.state.value.warmth) } },
                         )
+
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            stringResource(R.string.position), color = palette.muted, fontSize = 14.sp,
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Segmented(
+                            options = SleepPosition.entries,
+                            selected = player.position,
+                            label = { context.getString(it.label) },
+                            palette = palette,
+                            weightOf = { context.getString(it.label).length + 3f },
+                        ) { SleepPlayer.setPosition(it) }
 
                         Spacer(Modifier.height(12.dp))
                         Row(
@@ -590,6 +608,19 @@ private fun SettingsContent(settings: Settings, palette: Palette, update: ((Sett
         val fades = listOf(10, 30, 60, 180, 300)
         Segmented(fades, settings.fadeOutSeconds, { if (it < 60) "${it}s" else "${it / 60}m" }, palette) { sec ->
             update { it.copy(fadeOutSeconds = sec) }
+        }
+
+        SectionTitle(stringResource(R.string.section_balance), palette)
+        SliderRow(
+            stringResource(R.string.balance_amount), "−${(settings.balanceAmount * 100).roundToInt()}%",
+            settings.balanceAmount / MAX_BALANCE, palette,
+            onChange = { f -> update { it.copy(balanceAmount = f * MAX_BALANCE) } },
+            onDone = {},
+        )
+        Text(stringResource(R.string.balance_hint), color = palette.muted, fontSize = 14.sp)
+        Spacer(Modifier.height(8.dp))
+        ToggleRow(stringResource(R.string.opt_volume_keys), stringResource(R.string.opt_volume_keys_sub), settings.volumeKeysControlApp, palette) { v ->
+            update { it.copy(volumeKeysControlApp = v) }
         }
 
         SectionTitle(stringResource(R.string.section_behavior), palette)
