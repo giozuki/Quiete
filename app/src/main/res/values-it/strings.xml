@@ -62,7 +62,7 @@
     <string name="action_position">⇄ %1$s</string>
     <string name="section_balance">Bilanciamento cuffie</string>
     <string name="balance_amount">Correzione sul fianco</string>
-    <string name="balance_hint">Quando sei sul fianco, l'auricolare schiacciato si sente di più: viene abbassato di questa quantità. Scegli la posizione dalla schermata principale o dalla notifica.</string>
+    <string name="balance_hint">Quando sei sul fianco, l\'auricolare schiacciato si sente di più: viene abbassato di questa quantità. Scegli la posizione dalla schermata principale o dalla notifica.</string>
     <string name="opt_volume_keys">Tasti volume per Quiete</string>
     <string name="opt_volume_keys_sub">Mentre suona, anche a schermo spento: su e giù regolano il volume di Quiete invece di quello di sistema. Premili insieme per cambiare posizione.</string>
 </resources>

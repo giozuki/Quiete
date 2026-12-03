@@ -65,5 +65,5 @@
     <string name="balance_amount">Side-sleeping correction</string>
     <string name="balance_hint">When you lie on one side, the pressed earbud sounds louder: it gets lowered by this much. Pick your position on the main screen or in the notification.</string>
     <string name="opt_volume_keys">Volume keys control Quiete</string>
-    <string name="opt_volume_keys_sub">While playing, even with the screen off: up and down change Quiete's volume instead of the system's. Press both together to switch position.</string>
+    <string name="opt_volume_keys_sub">While playing, even with the screen off: up and down change Quiete\'s volume instead of the system\'s. Press both together to switch position.</string>
 </resources>
