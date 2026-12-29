@@ -40,6 +40,8 @@ class NoiseService : Service() {
     private var observeJob: Job? = null
     private var keysJob: Job? = null
     private var volumeKeys: VolumeKeys? = null
+    private var compass: Compass? = null
+    private var compassConfig: CompassConfig? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var focusRequest: AudioFocusRequest? = null
     private var noisyRegistered = false
@@ -106,10 +108,13 @@ class NoiseService : Service() {
                     else notificationManager.notify(NOTIFICATION_ID, buildNotification(s))
                 }
             }
-            // vol+ e vol− insieme cambiano posizione, se l'opzione è attiva (anche mentre suona).
+            // Il bilanciamento segue la bussola oppure vol+ e vol− insieme, secondo le opzioni (anche mentre suona).
+            val hasCompass = Compass.isAvailable(this)
             keysJob = scope.launch {
                 SleepPlayer.state.collect { s ->
-                    val wanted = s.playing && s.volumeKeysCombo
+                    val config = s.compass.takeIf { s.playing && hasCompass }
+                    updateCompass(config)
+                    val wanted = s.playing && s.volumeKeysCombo && config == null
                     if (wanted && volumeKeys == null) volumeKeys = VolumeKeys(this@NoiseService)
                     if (!wanted) releaseVolumeKeys()
                 }
@@ -159,12 +164,26 @@ class NoiseService : Service() {
         stopSelf()
     }
 
+    /** Il sensore resta acceso solo mentre suona e solo se serve. */
+    private fun updateCompass(config: CompassConfig?) {
+        if (config == compassConfig) return
+        compass?.release()
+        compass = null
+        compassConfig = config
+        if (config == null) return
+        val balance = CompassBalance(config)
+        compass = Compass(this, COMPASS_PERIOD_MS) { heading ->
+            balance.update(heading, SystemClock.elapsedRealtime())?.let(SleepPlayer::setBalance)
+        }
+    }
+
     private fun releaseVolumeKeys() {
         volumeKeys?.release()
         volumeKeys = null
     }
 
     private fun releaseSession() {
+        updateCompass(null)
         releaseVolumeKeys()
         wakeLock?.let { if (it.isHeld) it.release() }
         wakeLock = null
@@ -237,6 +256,7 @@ class NoiseService : Service() {
     companion object {
         private const val CHANNEL_ID = "playback"
         private const val NOTIFICATION_ID = 42
+        private const val COMPASS_PERIOD_MS = 500
         const val ACTION_STOP = "com.quiete.app.STOP"
         const val ACTION_ADD_15 = "com.quiete.app.ADD_15"
         const val ACTION_CYCLE_POSITION = "com.quiete.app.CYCLE_POSITION"

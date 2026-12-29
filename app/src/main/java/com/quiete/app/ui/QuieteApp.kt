@@ -70,6 +70,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -81,7 +82,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.quiete.app.Compass
+import com.quiete.app.CompassBalance
 import com.quiete.app.MAX_BALANCE
 import com.quiete.app.NoiseType
 import com.quiete.app.Prefs
@@ -90,6 +94,7 @@ import com.quiete.app.Settings
 import com.quiete.app.SleepPlayer
 import com.quiete.app.SleepPosition
 import com.quiete.app.ThemeMode
+import com.quiete.app.headingDelta
 import kotlinx.coroutines.delay
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -618,8 +623,18 @@ private fun SettingsContent(settings: Settings, palette: Palette, update: ((Sett
         )
         Text(stringResource(R.string.balance_hint), color = palette.muted, fontSize = 14.sp)
         Spacer(Modifier.height(8.dp))
-        ToggleRow(stringResource(R.string.opt_volume_keys), stringResource(R.string.opt_volume_keys_sub), settings.volumeKeysCombo, palette) { v ->
-            update { it.copy(volumeKeysCombo = v) }
+        val hasCompass = remember { Compass.isAvailable(context) }
+        if (hasCompass) {
+            ToggleRow(stringResource(R.string.opt_compass), stringResource(R.string.opt_compass_sub), settings.compassEnabled, palette) { v ->
+                update { it.copy(compassEnabled = v) }
+            }
+        }
+        if (hasCompass && settings.compassEnabled) {
+            CompassSettings(settings, palette, update)
+        } else {
+            ToggleRow(stringResource(R.string.opt_volume_keys), stringResource(R.string.opt_volume_keys_sub), settings.volumeKeysCombo, palette) { v ->
+                update { it.copy(volumeKeysCombo = v) }
+            }
         }
 
         SectionTitle(stringResource(R.string.section_behavior), palette)
@@ -635,6 +650,60 @@ private fun SettingsContent(settings: Settings, palette: Palette, update: ((Sett
             color = palette.muted, fontSize = 13.sp,
         )
     }
+}
+
+/** Direzione attuale, scelta del centro e verso dei fianchi. */
+@Composable
+private fun CompassSettings(settings: Settings, palette: Palette, update: ((Settings) -> Settings) -> Unit) {
+    val context = LocalContext.current
+    var heading by remember { mutableStateOf<Float?>(null) }
+    // Legge la bussola solo mentre questa schermata è visibile.
+    LifecycleResumeEffect(Unit) {
+        val compass = Compass(context, 100) { raw ->
+            val last = heading
+            // Media leggera, per non salvare come centro una lettura ballerina.
+            heading = if (raw == null || last == null) raw else (last + headingDelta(last, raw) * 0.3f).mod(360f)
+        }
+        onPauseOrDispose { compass.release() }
+    }
+
+    val points = stringArrayResource(R.array.compass_points)
+    fun describe(degrees: Float): String {
+        val d = degrees.mod(360f)
+        return "${d.roundToInt() % 360}° ${points[(d / 45f).roundToInt() % 8]}"
+    }
+    val center = settings.compassCenter
+    val clockwise = if (settings.compassSwapSides) SleepPosition.LEFT else SleepPosition.RIGHT
+    val counterclockwise = if (settings.compassSwapSides) SleepPosition.RIGHT else SleepPosition.LEFT
+    val now = heading
+
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(stringResource(R.string.compass_center, describe(center)), color = palette.text, fontSize = 16.sp)
+            Text(
+                if (now == null) stringResource(R.string.compass_no_reading)
+                else stringResource(R.string.compass_now, describe(now)),
+                color = palette.muted, fontSize = 14.sp,
+            )
+        }
+        Text(
+            stringResource(R.string.compass_set_center),
+            color = if (now == null) palette.muted else palette.primary,
+            fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .background(palette.primary.copy(alpha = 0.12f))
+                .clickable(enabled = now != null) { if (now != null) update { it.copy(compassCenter = now) } }
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+        )
+    }
+    ToggleRow(
+        stringResource(R.string.compass_swap),
+        stringResource(clockwise.label) + ": " + describe(center + CompassBalance.SIDE_ANGLE) + "  ·  " +
+            stringResource(counterclockwise.label) + ": " + describe(center - CompassBalance.SIDE_ANGLE),
+        settings.compassSwapSides, palette,
+    ) { v -> update { it.copy(compassSwapSides = v) } }
+    Text(stringResource(R.string.compass_hint), color = palette.muted, fontSize = 14.sp)
 }
 
 @Composable

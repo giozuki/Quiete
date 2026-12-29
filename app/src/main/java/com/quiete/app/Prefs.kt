@@ -25,6 +25,12 @@ data class Settings(
     val balanceAmount: Float = 0.4f,
     /** Mentre suona, vol+ e vol− premuti insieme cambiano posizione. */
     val volumeKeysCombo: Boolean = false,
+    /** Mentre suona, il bilanciamento segue la direzione del telefono. */
+    val compassEnabled: Boolean = false,
+    /** Direzione in cui il suono è centrato, in gradi. Di base sud-ovest. */
+    val compassCenter: Float = 225f,
+    /** Se true, la rotazione oraria vale fianco sinistro invece che destro. */
+    val compassSwapSides: Boolean = false,
 )
 
 const val MAX_BALANCE = 0.8f
@@ -48,6 +54,9 @@ class Prefs(context: Context) {
             mixWithOthers = sp.getBoolean("mixWithOthers", d.mixWithOthers),
             balanceAmount = sp.getFloat("balanceAmount", d.balanceAmount).coerceIn(0f, MAX_BALANCE),
             volumeKeysCombo = sp.getBoolean("volumeKeysCombo", d.volumeKeysCombo),
+            compassEnabled = sp.getBoolean("compassEnabled", d.compassEnabled),
+            compassCenter = sp.getFloat("compassCenter", d.compassCenter),
+            compassSwapSides = sp.getBoolean("compassSwapSides", d.compassSwapSides),
         )
     }
 
@@ -66,6 +75,9 @@ class Prefs(context: Context) {
             .putBoolean("mixWithOthers", s.mixWithOthers)
             .putFloat("balanceAmount", s.balanceAmount)
             .putBoolean("volumeKeysCombo", s.volumeKeysCombo)
+            .putBoolean("compassEnabled", s.compassEnabled)
+            .putFloat("compassCenter", s.compassCenter)
+            .putBoolean("compassSwapSides", s.compassSwapSides)
             .apply()
     }
 }

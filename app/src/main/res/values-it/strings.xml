@@ -65,4 +65,22 @@
     <string name="balance_hint">Quando sei sul fianco, l\'auricolare schiacciato si sente di più: viene abbassato di questa quantità. Scegli la posizione dalla schermata principale o dalla notifica.</string>
     <string name="opt_volume_keys">Cambia posizione con i tasti volume</string>
     <string name="opt_volume_keys_sub">Mentre suona, anche a schermo spento: premi vol+ e vol− insieme, con un tocco breve. Da soli regolano il volume come sempre. Non funziona con il volume al massimo.</string>
+    <string name="opt_compass">Bilancia ruotando il telefono</string>
+    <string name="opt_compass_sub">Mentre suona, anche a schermo spento: gira il telefono sotto il cuscino e il suono si sposta gradualmente da un lato all\'altro.</string>
+    <string name="compass_center">Centro: %1$s</string>
+    <string name="compass_now">Ora: %1$s</string>
+    <string name="compass_no_reading">Appoggia il telefono in piano</string>
+    <string name="compass_set_center">Imposta centro qui</string>
+    <string name="compass_swap">Inverti i lati</string>
+    <string name="compass_hint">Appoggia il telefono dove lo tieni di notte, con la fascia indosso, e imposta il centro. Magneti e metallo vicini possono disturbare la bussola.</string>
+    <string-array name="compass_points">
+        <item>N</item>
+        <item>NE</item>
+        <item>E</item>
+        <item>SE</item>
+        <item>S</item>
+        <item>SO</item>
+        <item>O</item>
+        <item>NO</item>
+    </string-array>
 </resources>

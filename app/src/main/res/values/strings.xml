@@ -66,4 +66,22 @@
     <string name="balance_hint">When you lie on one side, the pressed earbud sounds louder: it gets lowered by this much. Pick your position on the main screen or in the notification.</string>
     <string name="opt_volume_keys">Switch position with the volume keys</string>
     <string name="opt_volume_keys_sub">While playing, even with the screen off: press volume up and down together, briefly. On their own they change the volume as usual. Does not work at maximum volume.</string>
+    <string name="opt_compass">Balance by turning the phone</string>
+    <string name="opt_compass_sub">While playing, even with the screen off: turn the phone under your pillow and the balance shifts gradually from side to side.</string>
+    <string name="compass_center">Center: %1$s</string>
+    <string name="compass_now">Now: %1$s</string>
+    <string name="compass_no_reading">Lay the phone flat</string>
+    <string name="compass_set_center">Set center here</string>
+    <string name="compass_swap">Swap sides</string>
+    <string name="compass_hint">Put the phone where you keep it at night, with the headband on, then set the center. Nearby magnets and metal can disturb the compass.</string>
+    <string-array name="compass_points">
+        <item>N</item>
+        <item>NE</item>
+        <item>E</item>
+        <item>SE</item>
+        <item>S</item>
+        <item>SW</item>
+        <item>W</item>
+        <item>NW</item>
+    </string-array>
 </resources>

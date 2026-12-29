@@ -38,7 +38,7 @@
 | 🎚️ **Tono** | Da *naturale* a *ovattato*, con un filtro passa-basso. |
 | 🔒 **A schermo spento** | Continua a suonare in background, con una notifica che mostra il conto alla rovescia e i comandi rapidi. |
 | 🎧 **Audio intelligente** | Si ferma se scolleghi le cuffie, si abbassa durante le chiamate e, se vuoi, suona insieme a podcast o audiolibri. |
-| 🛏️ **Bilanciamento sul fianco** | Sul fianco l'auricolare della fascia si schiaccia e si sente più forte. Scegli *fianco sx*, *pancia in su* o *fianco dx* e l'orecchio più forte viene abbassato. Se vuoi, premi insieme i tasti volume per cambiare posizione, anche a schermo spento. |
+| 🛏️ **Bilanciamento sul fianco** | Sul fianco l'auricolare della fascia si schiaccia e si sente più forte. Scegli *fianco sx*, *pancia in su* o *fianco dx* e l'orecchio più forte viene abbassato. Se vuoi, ruota il telefono sotto il cuscino per spostare gradualmente il bilanciamento (bussola), oppure premi insieme i tasti volume per cambiare posizione, anche a schermo spento. |
 | 🌍 **Italiano e inglese** | L'interfaccia segue la lingua del telefono. |
 | 🫁 **Cerchio che respira** | Il cerchio centrale respira a circa 6 respiri al minuto, un ritmo spesso usato per rilassarsi. |
 
@@ -83,6 +83,8 @@ Quiete **non** chiede l'accesso a internet: non raccoglie né invia nulla. Usa s
 app/src/main/java/com/quiete/app/
 ├── NoiseEngine.kt     # sintesi del rumore in tempo reale
 ├── SleepPlayer.kt     # stato, timer, dissolvenze
+├── Compass.kt         # lettura della bussola
+├── CompassBalance.kt  # da direzione a bilanciamento
 ├── NoiseService.kt    # servizio in primo piano, notifica, focus audio
 ├── Prefs.kt           # impostazioni salvate
 ├── MainActivity.kt

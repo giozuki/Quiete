@@ -28,6 +28,8 @@ data class PlayerState(
     val position: SleepPosition = SleepPosition.BACK,
     /** Se true, mentre suona vol+ e vol− premuti insieme cambiano posizione. */
     val volumeKeysCombo: Boolean = false,
+    /** Se non è null, mentre suona il bilanciamento segue la direzione del telefono. */
+    val compass: CompassConfig? = null,
 )
 
 /** Punto unico di controllo della riproduzione, condiviso da UI e servizio. */
@@ -43,13 +45,16 @@ object SleepPlayer {
 
     var fadeOutSeconds: Int = 60
     private var balanceAmount: Float = 0.4f
+    /** Da -1 (fianco sinistro) a 1 (fianco destro), 0 = centro. */
+    private var balance: Float = 0f
 
     /** Applica le preferenze che valgono anche durante la riproduzione. */
     fun configure(s: Settings) {
         fadeOutSeconds = s.fadeOutSeconds
         balanceAmount = s.balanceAmount
-        applyBalance(_state.value.position)
-        _state.update { it.copy(volumeKeysCombo = s.volumeKeysCombo) }
+        applyBalance(balance)
+        val compass = if (s.compassEnabled) CompassConfig(s.compassCenter, s.compassSwapSides) else null
+        _state.update { it.copy(volumeKeysCombo = s.volumeKeysCombo, compass = compass) }
     }
 
     /** Applica le preferenze salvate (suono e volume solo se non sta già suonando). */
@@ -67,7 +72,7 @@ object SleepPlayer {
         val pendingStop = stopJob
         stopJob = null
         // Ogni riproduzione parte con il bilanciamento normale.
-        applyBalance(SleepPosition.BACK)
+        applyBalance(0f)
         _state.update { it.copy(playing = true, fadingOut = false, position = SleepPosition.BACK) }
         scope.launch {
             // Se c'è uno stop in corso, aspetta che finisca prima di ripartire.
@@ -155,14 +160,32 @@ object SleepPlayer {
 
     fun setPosition(p: SleepPosition) {
         _state.update { it.copy(position = p) }
-        applyBalance(p)
+        applyBalance(
+            when (p) {
+                SleepPosition.LEFT -> -1f
+                SleepPosition.BACK -> 0f
+                SleepPosition.RIGHT -> 1f
+            }
+        )
         if (_state.value.playing) engine.cue(p.cueLeft, p.cueRight)
     }
 
     fun cyclePosition() = setPosition(_state.value.position.next())
 
-    private fun applyBalance(p: SleepPosition) {
-        engine.leftGain = if (p == SleepPosition.LEFT) 1f - balanceAmount else 1f
-        engine.rightGain = if (p == SleepPosition.RIGHT) 1f - balanceAmount else 1f
+    /** Bilanciamento graduale, senza "tic". La posizione mostrata è la più vicina. */
+    fun setBalance(value: Float) {
+        applyBalance(value)
+        val nearest = when {
+            value < -0.5f -> SleepPosition.LEFT
+            value > 0.5f -> SleepPosition.RIGHT
+            else -> SleepPosition.BACK
+        }
+        _state.update { it.copy(position = nearest) }
+    }
+
+    private fun applyBalance(value: Float) {
+        balance = value
+        engine.leftGain = 1f - balanceAmount * (-value).coerceAtLeast(0f)
+        engine.rightGain = 1f - balanceAmount * value.coerceAtLeast(0f)
     }
 }

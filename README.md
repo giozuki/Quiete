@@ -38,7 +38,7 @@
 | 🎚️ **Tone control** | Go from *natural* to *muffled* with a low-pass filter. |
 | 🔒 **Screen-off playback** | Keeps playing in the background, with a notification showing the countdown and quick actions. |
 | 🎧 **Smart audio** | Stops when headphones are unplugged, lowers the volume during calls, and can optionally play alongside podcasts or audiobooks. |
-| 🛏️ **Side-sleeping balance** | Lying on one side squashes one earbud of a sleep headband. Pick *left side*, *on your back* or *right side* and the louder ear is lowered. Optionally, press both volume keys together to switch, even with the screen off. |
+| 🛏️ **Side-sleeping balance** | Lying on one side squashes one earbud of a sleep headband. Pick *left side*, *on your back* or *right side* and the louder ear is lowered. Optionally, turn the phone under your pillow to shift the balance gradually (compass), or press both volume keys together to switch, even with the screen off. |
 | 🌍 **English and Italian** | The interface follows your phone's language. |
 | 🫁 **Breathing orb** | The central circle breathes at about 6 breaths per minute, a pace often used for relaxation. |
 
@@ -83,6 +83,8 @@ Quiete does **not** request internet access. It collects nothing and sends nothi
 app/src/main/java/com/quiete/app/
 ├── NoiseEngine.kt     # real-time noise synthesis (DSP)
 ├── SleepPlayer.kt     # playback state, timer, fades
+├── Compass.kt         # compass readings
+├── CompassBalance.kt  # from heading to balance
 ├── NoiseService.kt    # foreground service, notification, audio focus
 ├── Prefs.kt           # saved settings
 ├── MainActivity.kt
